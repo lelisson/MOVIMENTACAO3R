@@ -7,7 +7,7 @@ Painel interativo da **3R Indústria**.
 1. **GitHub Actions** consulta a Omie (somente leitura) com secrets do repositório  
 2. Gera `public/dashboard.html` + `public/last_publish.json` e faz commit  
 3. **Streamlit Cloud** só exibe esse HTML (busca o arquivo fresco no GitHub)  
-4. Botão **Atualizar** dispara uma solicitação de publicação **forçada**, processada no próximo ciclo elegível (mínimo de 6 h após a última publicação)
+4. Botão **Atualizar** dispara o workflow na hora (se `GITHUB_DISPATCH_TOKEN` estiver configurado), com cooldown de 60 min; sem o token, usa ntfy e o próximo ciclo elegível
 
 ## Secrets no GitHub (Actions)
 
@@ -22,13 +22,17 @@ Repo → **Settings → Secrets and variables → Actions**:
 ## Publicar dados
 
 - Automático: o cron roda **4×/dia (a cada 6 h)**; a coleta só acontece se já passaram **6 h** da última publicação
-- Forçado: botão **Atualizar** no painel (ntfy) ou Actions → Run workflow com `force`. O botão entra na fila e é processado no próximo ciclo elegível (mínimo de 6 h após a última publicação); o dispatch manual com `force` pode forzar imediatamente
+- Forçado: botão **Atualizar** no Streamlit (com `GITHUB_DISPATCH_TOKEN`) dispõe o workflow na hora, com cooldown de **60 min**; sem o token, usa ntfy e o próximo ciclo elegível (mínimo de 6 h). O Actions → Run workflow com `force` também pode forçar imediatamente
 
 ## Streamlit Cloud
 
-- Main file: `streamlit_app.py`  
-- **Não** cadastre chaves Omie (nem PAT) no Streamlit  
-- Botão **Atualizar** sinaliza o Actions via canal ntfy (`public/force_channel.txt`); o workflow roda 4×/dia e processa o pedido no próximo ciclo elegível (mínimo de 6 h após a última publicação)
+- Main file: `streamlit_app.py`
+- **Não** cadastre chaves Omie no Streamlit. O único token aceito é `GITHUB_DISPATCH_TOKEN`: um PAT fine-grained com permissão apenas de **Actions: write** neste repositório, usado apenas para disparar o workflow `publicar.yml`.
+- Para atualização imediata pelo botão, adicione em **Settings → Secrets** do Streamlit:
+  `GITHUB_DISPATCH_TOKEN = "seu_token"`
+  Sem esse token, o botão usa o canal ntfy (`public/force_channel.txt`) e o pedido é processado no próximo ciclo elegível (mínimo de 6 h).
+- O botão tem **cooldown de 60 min** para evitar abuso; é uma sobrescrita manual, não um agendamento. O schedule automático continua 4×/dia, 6 h de intervalo.
+- Use expiração curta no PAT (ex.: 90 dias) e rotacione; nunca commite o token.
 
 ## Manter ativo
 
@@ -36,10 +40,11 @@ Workflow `Manter painel ativo` visita o app **1×/dia** (`30 14` UTC ≈ 11:30 B
 
 ## Regras de automação (anti-ToS GitHub)
 
-- Publicação: mínimo de **6 h** entre publicações; cron `17 1,7,13,19` UTC (4×/dia); sem auto-chain.
+- Publicação automática: mínimo de **6 h** entre publicações; cron `17 1,7,13,19` UTC (4×/dia); sem auto-chain.
 - Manter-ativo: máximo de **1×/dia**; cron `30 14` UTC (≈11:30 BR); preferir UptimeRobot.
+- O botão **Atualizar** é uma sobrescrita manual com cooldown de **60 min**; pode publicar antes das 6 h por demanda explícita do usuário. O schedule automático continua respeitando as 6 h.
 - Esses limites espelham `limites_github.py` do painel JCA e evitam bloqueio por ToS do GitHub.
-- O botão/ntfy não força fora da janela; só o dispatch manual com `force` ignora a janela.
+- Para manter o piso rígido de 6 h, aumente `MANUAL_FORCE_COOLDOWN_MIN` para 360 em `streamlit_app.py`.
 
 ## Regras de negócio
 

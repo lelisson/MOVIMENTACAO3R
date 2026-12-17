@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Forçar coleta Omie agora (ignora janela de 6h)"
+        description: "Forçar coleta Omie agora (ignora janela de 6h); usado pelo botão Streamlit"
         type: boolean
         default: false
 
@@ -49,8 +49,8 @@ jobs:
           FORCE_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
         run: |
           set -e
-          # FORCE_PUBLISH só é true no dispatch manual com force.
-          # O pedido por ntfy entra na fila e respeita a janela de 6 h.
+          # FORCE_PUBLISH só é true no dispatch manual com force (botão Streamlit ou Actions).
+          # O fallback por ntfy (sem token) entra na fila e respeita a janela de 6 h.
           OUT=$(python scripts/deve_publicar.py)
           echo "$OUT"
           RUN=$(echo "$OUT" | awk -F= '/^RUN=/{print $2; exit}')

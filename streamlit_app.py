@@ -130,7 +130,8 @@ def _load_html() -> str:
 
 
 def _wait_new_publish(before: str, status, started_at: float) -> bool:
-    deadline = time.time() + 12 * 60
+    # espera curta: o ciclo automático de publicação é de 6 h
+    deadline = time.time() + 2 * 60
     while time.time() < deadline:
         elapsed = int(time.time() - started_at)
         status.update(
@@ -143,7 +144,7 @@ def _wait_new_publish(before: str, status, started_at: float) -> bool:
             return True
         time.sleep(8)
     status.update(
-        label="Ainda não saiu publicação nova. O Actions roda a cada ~5 min — tente de novo em breve.",
+        label="Ainda não saiu publicação nova. O Actions roda 4×/dia (a cada 6 h); o pedido é processado no próximo ciclo elegível (mínimo de 6 h).",
         state="error",
     )
     return False
@@ -167,8 +168,8 @@ def _force_refresh() -> None:
             b"force omie atualizar",
         )
         status.write(
-            "Pedido enviado. O GitHub Actions deve coletar a Omie em até alguns minutos "
-            "e reiniciar a janela de 4 horas."
+            "Pedido enviado. A coleta automática ocorre no próximo ciclo elegível, "
+            "com no mínimo 6 h desde a última publicação."
         )
     except urllib.error.HTTPError as exc:
         status.update(label=f"Falha ao sinalizar force (HTTP {exc.code})", state="error")

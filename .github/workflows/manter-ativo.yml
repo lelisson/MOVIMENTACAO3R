@@ -2,8 +2,8 @@ name: Manter painel ativo
 
 on:
   schedule:
-    # A cada 2 h (fora de :00/:30, quando o GitHub mais atrasa).
-    - cron: "41 */2 * * *"
+    # Limite ToS: no máximo 1x/dia. Preferir UptimeRobot fora do Actions.
+    - cron: "30 14 * * *"
   workflow_dispatch:
 
 permissions:

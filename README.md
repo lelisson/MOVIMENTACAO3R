@@ -7,7 +7,7 @@ Painel interativo da **3R Indústria**.
 1. **GitHub Actions** consulta a Omie (somente leitura) com secrets do repositório  
 2. Gera `public/dashboard.html` + `public/last_publish.json` e faz commit  
 3. **Streamlit Cloud** só exibe esse HTML (busca o arquivo fresco no GitHub)  
-4. Botão **Atualizar** dispara uma publicação **forçada** e reinicia a janela de 4 h  
+4. Botão **Atualizar** dispara uma solicitação de publicação **forçada**, processada no próximo ciclo elegível (mínimo de 6 h após a última publicação)
 
 ## Secrets no GitHub (Actions)
 
@@ -21,18 +21,25 @@ Repo → **Settings → Secrets and variables → Actions**:
 
 ## Publicar dados
 
-- Automático: o cron roda **a cada hora**, mas só coleta Omie se já passaram **4 h** da última publicação  
-- Forçado: botão **Atualizar** no painel (ou Actions → Run workflow com `force`) — reinicia a contagem de 4 h  
+- Automático: o cron roda **4×/dia (a cada 6 h)**; a coleta só acontece se já passaram **6 h** da última publicação
+- Forçado: botão **Atualizar** no painel (ntfy) ou Actions → Run workflow com `force`. O botão entra na fila e é processado no próximo ciclo elegível (mínimo de 6 h após a última publicação); o dispatch manual com `force` pode forzar imediatamente
 
 ## Streamlit Cloud
 
 - Main file: `streamlit_app.py`  
 - **Não** cadastre chaves Omie (nem PAT) no Streamlit  
-- Botão **Atualizar** sinaliza o Actions via canal ntfy (`public/force_channel.txt`); o workflow escuta a cada ~5 min e reinicia a janela de 4 h
+- Botão **Atualizar** sinaliza o Actions via canal ntfy (`public/force_channel.txt`); o workflow roda 4×/dia e processa o pedido no próximo ciclo elegível (mínimo de 6 h após a última publicação)
 
 ## Manter ativo
 
-Workflow `Manter painel ativo` visita o app a cada 2 h (usa `STREAMLIT_APP_URL`).
+Workflow `Manter painel ativo` visita o app **1×/dia** (`30 14` UTC ≈ 11:30 BR), usando `STREAMLIT_APP_URL`.
+
+## Regras de automação (anti-ToS GitHub)
+
+- Publicação: mínimo de **6 h** entre publicações; cron `17 1,7,13,19` UTC (4×/dia); sem auto-chain.
+- Manter-ativo: máximo de **1×/dia**; cron `30 14` UTC (≈11:30 BR); preferir UptimeRobot.
+- Esses limites espelham `limites_github.py` do painel JCA e evitam bloqueio por ToS do GitHub.
+- O botão/ntfy não força fora da janela; só o dispatch manual com `force` ignora a janela.
 
 ## Regras de negócio
 

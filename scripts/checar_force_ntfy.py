@@ -17,8 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHANNEL_FILE = ROOT / "public" / "force_channel.txt"
 META = ROOT / "public" / "last_publish.json"
-# só aceita pedidos recentes (evita reprocessar mensagens antigas)
-JANELA = timedelta(minutes=20)
+# janela maior para pegar pedidos entre ciclos de 6 h
+JANELA = timedelta(hours=8)
 
 
 def _get(url: str) -> str:
@@ -54,7 +54,7 @@ def main() -> int:
 
     last = _last_publish()
     # ntfy aceita duração (10m) ou unix; ISO costuma dar 400
-    url = f"https://ntfy.sh/{channel}/json?poll=1&since=20m"
+    url = f"https://ntfy.sh/{channel}/json?poll=1&since=8h"
     try:
         raw = _get(url)
     except urllib.error.HTTPError as exc:

@@ -2,14 +2,14 @@ name: Publicar painel Omie
 
 on:
   schedule:
-    # A cada 5 min: só coleta Omie se (force via ntfy) ou (já passaram 4h).
-    - cron: "*/3 * * * *"
+    # Limite ToS: publicação mínima de 6 h; 4x/dia, sem auto-chain.
+    - cron: "17 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: "Forçar coleta Omie agora (ignora janela de 4h)"
+        description: "Forçar coleta Omie agora (ignora janela de 6h)"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write
@@ -46,22 +46,17 @@ jobs:
       - name: Decidir se publica
         id: gate
         env:
-          FORCE_PUBLISH: ${{ (github.event_name == 'workflow_dispatch' && inputs.force) || steps.ntfy.outputs.force == 'yes' }}
+          FORCE_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
         run: |
           set -e
-          # FORCE_PUBLISH pode ser True/true/yes
-          if [ "${{ steps.ntfy.outputs.force }}" = "yes" ]; then
-            export FORCE_PUBLISH=true
-          fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
-            export FORCE_PUBLISH=true
-          fi
+          # FORCE_PUBLISH só é true no dispatch manual com force.
+          # O pedido por ntfy entra na fila e respeita a janela de 6 h.
           OUT=$(python scripts/deve_publicar.py)
           echo "$OUT"
           RUN=$(echo "$OUT" | awk -F= '/^RUN=/{print $2; exit}')
           echo "run=${RUN}" >> "$GITHUB_OUTPUT"
           if [ "$RUN" != "yes" ]; then
-            echo "Dentro da janela de 4h e sem force — pulando."
+            echo "Dentro da janela de 6h e sem force — pulando."
           fi
 
       - name: Conferir secrets Omie

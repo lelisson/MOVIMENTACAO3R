@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Decide se a publicação automática deve rodar (janela de 4 horas).
+"""Decide se a publicação automática deve rodar (janela de 6 horas).
 
 Exit 0 + imprime RUN=yes|no para o workflow.
 """
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 META = ROOT / "public" / "last_publish.json"
-JANELA = timedelta(hours=4)
+JANELA = timedelta(hours=6)
 
 
 def _parse(ts: str) -> datetime:
@@ -54,7 +54,7 @@ def main() -> int:
 
     print("RUN=no")
     print(
-        f"Motivo: dentro da janela de 4h "
+        f"Motivo: dentro da janela de 6h "
         f"(última {published.isoformat()}, falta ~{restante})"
     )
     return 0

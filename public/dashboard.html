@@ -248,7 +248,7 @@ dialog h3{font-size:16px}dialog p{margin:6px 0 14px}
         <button type="button" data-st="zerado">Zerados</button>
         <button type="button" data-st="sem_vinculo">Saídas s/ vínculo</button>
       </div>
-      <button class="btn pri" id="btnAtualizar" type="button" title="Força nova coleta na Omie e reinicia a janela de 4 horas">Atualizar</button>
+      <button class="btn pri" id="btnAtualizar" type="button" title="Solicita nova coleta na Omie; processada no próximo ciclo elegível (mínimo de 6 h)">Atualizar</button>
       <button class="btn" id="btnCsv" type="button">Exportar CSV</button>
     </div>
   </header>
@@ -881,7 +881,7 @@ $('btnAtualizar').onclick=()=>{
   $('statusTxt').textContent='Forçando coleta Omie…';
   $('status').classList.add('busy');
   try{
-    // Streamlit (iframe): pede force_refresh → dispara Actions e reinicia janela de 4h
+    // Streamlit (iframe): pede force_refresh → dispara Actions; processado no próximo ciclo elegível (mínimo de 6 h)
     if(window.top && window.top!==window){
       const u=new URL(window.top.location.href);
       u.searchParams.delete('refresh');
